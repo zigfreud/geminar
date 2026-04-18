@@ -1,11 +1,12 @@
 import argparse
 import asyncio
 import random
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 
-from app.database import Base, engine, get_session
+from app.database import Base, SessionLocal, engine
 from app.models import Location, TelemetryLog
 
 
@@ -20,6 +21,19 @@ def clamp_humidity(value: float) -> float:
     return max(MIN_HUMIDITY, min(DEFAULT_INITIAL_HUMIDITY, value))
 
 
+@contextmanager
+def get_session():
+    session = SessionLocal()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
 def ensure_location_exists(location_id: int) -> None:
     with get_session() as session:
         location = session.get(Location, location_id)
@@ -30,7 +44,7 @@ def ensure_location_exists(location_id: int) -> None:
 def get_latest_humidity(location_id: int) -> float:
     with get_session() as session:
         stmt = (
-            select(TelemetryLog.umidade)
+            select(TelemetryLog.soil_moisture)
             .where(TelemetryLog.location_id == location_id)
             .order_by(TelemetryLog.timestamp.desc())
             .limit(1)
@@ -46,8 +60,8 @@ def create_telemetry_log(location_id: int, humidity: float, temperature: float) 
         telemetry_log = TelemetryLog(
             timestamp=datetime.now(timezone.utc),
             location_id=location_id,
-            umidade=round(clamp_humidity(humidity), 2),
-            temperatura=round(temperature, 2),
+            soil_moisture=round(clamp_humidity(humidity), 2),
+            temperature=round(temperature, 2),
         )
         session.add(telemetry_log)
 

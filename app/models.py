@@ -1,46 +1,42 @@
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, PrimaryKeyConstraint, String
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
 
 from app.database import Base
 
 
 class Location(Base):
-    __tablename__ = "Locations"
+    __tablename__ = "locations"
 
     id = Column(Integer, primary_key=True, index=True)
-    nome = Column(String, nullable=False, index=True)
-    latitude = Column(Float, nullable=False)
-    longitude = Column(Float, nullable=False)
+    name = Column(String, index=True)
+    latitude = Column(Float)
+    longitude = Column(Float)
 
     telemetry_logs = relationship("TelemetryLog", back_populates="location", cascade="all, delete-orphan")
     interactions = relationship("Interaction", back_populates="location", cascade="all, delete-orphan")
 
 
 class TelemetryLog(Base):
-    __tablename__ = "Telemetry_Logs"
+    __tablename__ = "telemetry_logs"
 
-    timestamp = Column(DateTime, nullable=False)
-    location_id = Column(Integer, ForeignKey("Locations.id"), nullable=False)
-    umidade = Column(Float, nullable=False)
-    temperatura = Column(Float, nullable=False)
-
-    __table_args__ = (
-        PrimaryKeyConstraint("timestamp", "location_id", name="pk_telemetry_logs"),
-    )
+    id = Column(Integer, primary_key=True, index=True)
+    location_id = Column(Integer, ForeignKey("locations.id"))
+    timestamp = Column(DateTime(timezone=True), server_default=func.now())
+    soil_moisture = Column(Float)
+    temperature = Column(Float)
 
     location = relationship("Location", back_populates="telemetry_logs")
 
 
 class Interaction(Base):
-    __tablename__ = "Interactions"
+    __tablename__ = "interactions"
 
-    user_id = Column(String, nullable=False)
-    location_id = Column(Integer, ForeignKey("Locations.id"), nullable=False)
-    action_taken = Column(String, nullable=False)
-    green_points = Column(Integer, nullable=False, default=0)
-
-    __table_args__ = (
-        PrimaryKeyConstraint("user_id", "location_id", "action_taken", name="pk_interactions"),
-    )
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String, index=True)
+    location_id = Column(Integer, ForeignKey("locations.id"))
+    action_taken = Column(String)
+    green_points_earned = Column(Integer)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now())
 
     location = relationship("Location", back_populates="interactions")

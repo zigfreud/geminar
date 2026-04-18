@@ -23,5 +23,5 @@ app = FastAPI(
 async def read_root():
     return {
         "message": "GEMINAR backend online",
-        "resources": ["Locations", "Telemetry_Logs", "Interactions"],
+        "resources": ["locations", "telemetry_logs", "interactions"],
     }
